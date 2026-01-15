@@ -60,7 +60,8 @@ const Element = ({ attributes, children, element }: RenderElementProps) => {
     case 'numbered-list':
       return <StyledNumberedList {...attributes}>{children}</StyledNumberedList>
     case 'list-item':
-      return <StyledListItem {...attributes}>{children}</StyledListItem>
+    case 'paragraph':
+      return <StyledParagraph {...attributes}>{children}</StyledParagraph>
     default:
       return <StyledParagraph {...attributes}>{children}</StyledParagraph>
   }

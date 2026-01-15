@@ -70,8 +70,50 @@ export const addAnnotation = (editor: CustomEditor, content: string): void => {
   })
 }
 
-export const removeAnnotation = (editor: CustomEditor): void => {
-  Editor.removeMark(editor, 'annotation')
+export const removeAnnotation = (editor: CustomEditor, annotationId?: string): void => {
+  if (annotationId) {
+    // 如果提供了 annotationId，移除所有具有该ID的批注
+    const textNodes = Array.from(
+      Editor.nodes(editor, {
+        at: [],
+        match: n => !Editor.isEditor(n) && 'text' in n && 'annotation' in n
+      })
+    )
+
+    for (const [node, path] of textNodes) {
+      const textNode = node as any
+      if (textNode.annotation && textNode.annotation.id === annotationId) {
+        Transforms.setNodes(
+          editor,
+          { annotation: undefined },
+          { at: path }
+        )
+      }
+    }
+  } else {
+    // 否则只移除当前选区的批注标记
+    Editor.removeMark(editor, 'annotation')
+  }
+}
+
+export const updateAnnotation = (editor: CustomEditor, annotationId: string, newContent: string): void => {
+  const textNodes = Array.from(
+    Editor.nodes(editor, {
+      at: [],
+      match: n => !Editor.isEditor(n) && 'text' in n && 'annotation' in n
+    })
+  )
+
+  for (const [node, path] of textNodes) {
+    const textNode = node as any
+    if (textNode.annotation && textNode.annotation.id === annotationId) {
+      Transforms.setNodes(
+        editor,
+        { annotation: { id: annotationId, content: newContent } },
+        { at: path }
+      )
+    }
+  }
 }
 
 export const isInAnnotation = (editor: CustomEditor): boolean => {

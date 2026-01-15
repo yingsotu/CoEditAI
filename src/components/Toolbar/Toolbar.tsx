@@ -4,6 +4,8 @@ import FormatButton from './FormatButton'
 import BlockButton from './BlockButton'
 import HistoryButton from './HistoryButton'
 import AnnotationButton from './AnnotationButton'
+import AIEditButton from './AIEditButton'
+import { Suggestion } from '../../types/annotation'
 
 const ToolbarWrapper = styled.div`
   display: flex;
@@ -26,9 +28,17 @@ type ToolbarProps = {
   editor: CustomEditor
   onEditorChange?: () => void
   onAddAnnotation?: (position: { x: number; y: number }) => void
+  onSuggestionsGenerated?: (suggestions: Suggestion[]) => void
+  onOpenAPIConfig?: () => void
 }
 
-const Toolbar = ({ editor, onEditorChange, onAddAnnotation }: ToolbarProps) => {
+const Toolbar = ({ 
+  editor, 
+  onEditorChange, 
+  onAddAnnotation, 
+  onSuggestionsGenerated,
+  onOpenAPIConfig
+}: ToolbarProps) => {
   return (
     <ToolbarWrapper>
       <FormatButton editor={editor} format="bold" onEditorChange={onEditorChange}>B</FormatButton>
@@ -49,6 +59,15 @@ const Toolbar = ({ editor, onEditorChange, onAddAnnotation }: ToolbarProps) => {
       <Divider />
 
       <AnnotationButton editor={editor} onAddAnnotation={onAddAnnotation || (() => {})} onEditorChange={onEditorChange} />
+      
+      <Divider />
+
+      <AIEditButton 
+        editor={editor} 
+        onEditorChange={onEditorChange} 
+        onSuggestionsGenerated={onSuggestionsGenerated}
+        onOpenAPIConfig={onOpenAPIConfig}
+      />
       
       <Divider />
       

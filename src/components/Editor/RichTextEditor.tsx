@@ -5,14 +5,25 @@ import { withHistory } from 'slate-history'
 import styled from 'styled-components'
 import EditorComponent from './Editor'
 import Toolbar from '../Toolbar/Toolbar'
+import AISuggestionsPanel from '../Panel/AISuggestionsPanel'
+import APIConfigModal from '../Modal/APIConfigModal'
 import { CustomEditor } from '../../types/editor'
+import { Suggestion } from '../../types/annotation'
 
 const EditorContainer = styled.div`
   width: 100%;
   height: 100%;
   background: white;
   display: flex;
+  flex-direction: row;
+`
+
+const MainContent = styled.div`
+  flex: 1;
+  display: flex;
   flex-direction: column;
+  min-width: 0;
+  position: relative;
 `
 
 const Header = styled.div`
@@ -66,6 +77,9 @@ const RichTextEditor = () => {
   const [isModified, setIsModified] = useState(false)
   const [charCount, setCharCount] = useState(0)
   const [value, setValue] = useState<Descendant[]>(initialContent)
+  const [apiConfigVisible, setApiConfigVisible] = useState(false)
+  const [suggestionsPanelVisible, setSuggestionsPanelVisible] = useState(false)
+  const [suggestions, setSuggestions] = useState<Suggestion[]>([])
 
   const handleChange = useCallback((newValue: Descendant[]) => {
     setValue(newValue)
@@ -82,18 +96,48 @@ const RichTextEditor = () => {
     setCharCount(count)
   }, [value])
 
+  const handleSuggestionsGenerated = useCallback((newSuggestions: Suggestion[]) => {
+    setSuggestionsPanelVisible(true)
+    setSuggestions(prev => [...prev, ...newSuggestions])
+  }, [])
+
+  const handleEditorChange = useCallback(() => {
+    setIsModified(true)
+  }, [])
+
   return (
     <EditorWrapper>
       <EditorContainer>
-        <Header>
-          <Title>📝 富文本编辑器</Title>
-        </Header>
-        <EditorComponent editor={editor} initialValue={value} onChange={handleChange} />
-        <StatusBar>
-          <span>字符数: {charCount}</span>
-          <span>{isModified ? '● 已修改' : '✓ 已保存'}</span>
-        </StatusBar>
+        <MainContent>
+          <Header>
+            <Title>📝 富文本编辑器</Title>
+          </Header>
+          <EditorComponent 
+            editor={editor} 
+            initialValue={value} 
+            onChange={handleChange}
+            onSuggestionsGenerated={handleSuggestionsGenerated}
+            onOpenAPIConfig={() => setApiConfigVisible(true)}
+            onEditorChange={handleEditorChange}
+          />
+          <StatusBar>
+            <span>字符数: {charCount}</span>
+            <span>{isModified ? '● 已修改' : '✓ 已保存'}</span>
+          </StatusBar>
+        </MainContent>
+        <AISuggestionsPanel
+          editor={editor}
+          visible={suggestionsPanelVisible}
+          suggestions={suggestions}
+          setSuggestions={setSuggestions}
+          onEditorChange={handleEditorChange}
+        />
       </EditorContainer>
+      <APIConfigModal
+        visible={apiConfigVisible}
+        onClose={() => setApiConfigVisible(false)}
+        onSave={() => {}}
+      />
     </EditorWrapper>
   )
 }

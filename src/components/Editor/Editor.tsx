@@ -7,7 +7,7 @@ import Leaf from '../Elements/Leaf'
 import Toolbar from '../Toolbar/Toolbar'
 import AnnotationModal from '../Modal/AnnotationModal'
 import { CustomEditor, CustomText } from '../../types/editor'
-import { addAnnotation, removeAnnotation, getAnnotation } from '../../utils/editorUtils'
+import { addAnnotation, removeAnnotation, getAnnotation, updateAnnotation } from '../../utils/editorUtils'
 
 const EditorWrapper = styled.div`
   width: 100%;
@@ -31,9 +31,12 @@ type EditorProps = {
   editor: CustomEditor
   initialValue: Descendant[]
   onChange?: (value: Descendant[]) => void
+  onSuggestionsGenerated?: (suggestions: any[]) => void
+  onOpenAPIConfig?: () => void
+  onEditorChange?: () => void
 }
 
-const EditorComponent = ({ editor, initialValue, onChange }: EditorProps) => {
+const EditorComponent = ({ editor, initialValue, onChange, onSuggestionsGenerated, onOpenAPIConfig, onEditorChange }: EditorProps) => {
   const renderElement = useMemo(
     () => (props: any) => <Element {...props} />,
     []
@@ -47,13 +50,13 @@ const EditorComponent = ({ editor, initialValue, onChange }: EditorProps) => {
   return (
     <EditorWrapper>
       <Slate editor={editor} initialValue={initialValue} onChange={onChange}>
-        <EditorContent renderElement={renderElement} renderLeaf={renderLeaf} />
+        <EditorContent renderElement={renderElement} renderLeaf={renderLeaf} onSuggestionsGenerated={onSuggestionsGenerated} onOpenAPIConfig={onOpenAPIConfig} />
       </Slate>
     </EditorWrapper>
   )
 }
 
-const EditorContent = ({ renderElement, renderLeaf }: { renderElement: any; renderLeaf: any }) => {
+const EditorContent = ({ renderElement, renderLeaf, onSuggestionsGenerated, onOpenAPIConfig }: { renderElement: any; renderLeaf: any; onSuggestionsGenerated?: (suggestions: any[]) => void; onOpenAPIConfig?: () => void }) => {
   const editor = useSlate()
   const [key, setKey] = useState(0)
   const [modalVisible, setModalVisible] = useState(false)
@@ -86,24 +89,34 @@ const EditorContent = ({ renderElement, renderLeaf }: { renderElement: any; rend
         y: rect.bottom + 10
       })
 
-      const annotation = getAnnotation(editor)
-      setCurrentAnnotation(annotation)
-      setIsAddingNew(false)
-      setModalVisible(true)
+      // 获取批注 ID 和内容
+      const annotationId = annotationSpan.getAttribute('data-annotation-id')
+      const annotationContent = annotationSpan.getAttribute('data-annotation-content')
+
+      if (annotationId && annotationContent) {
+        setCurrentAnnotation({
+          id: annotationId,
+          content: annotationContent
+        })
+        setIsAddingNew(false)
+        setModalVisible(true)
+      }
     }
   }
 
   const handleSaveAnnotation = (content: string) => {
     if (isAddingNew) {
       addAnnotation(editor, content)
-    } else {
-      addAnnotation(editor, content)
+    } else if (currentAnnotation) {
+      updateAnnotation(editor, currentAnnotation.id, content)
     }
     setKey(k => k + 1)
   }
 
   const handleDeleteAnnotation = () => {
-    removeAnnotation(editor)
+    if (currentAnnotation) {
+      removeAnnotation(editor, currentAnnotation.id)
+    }
     setKey(k => k + 1)
   }
 
@@ -153,7 +166,14 @@ const EditorContent = ({ renderElement, renderLeaf }: { renderElement: any; rend
 
   return (
     <>
-      <Toolbar key={key} editor={editor} onEditorChange={() => setKey(k => k + 1)} onAddAnnotation={handleAddAnnotation} />
+      <Toolbar 
+        key={key} 
+        editor={editor} 
+        onEditorChange={() => setKey(k => k + 1)} 
+        onAddAnnotation={handleAddAnnotation} 
+        onSuggestionsGenerated={onSuggestionsGenerated}
+        onOpenAPIConfig={onOpenAPIConfig}
+      />
       <StyledEditable
         renderElement={renderElement}
         renderLeaf={renderLeaf}

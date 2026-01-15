@@ -21,6 +21,7 @@ const StyledLeaf = styled.span<{ $bold?: boolean; $italic?: boolean; $underline?
 
 const Leaf = ({ attributes, children, leaf }: RenderLeafProps) => {
   const hasAnnotation = !!(leaf as any).annotation
+  const annotationData = (leaf as any).annotation
 
   return (
     <StyledLeaf
@@ -30,6 +31,8 @@ const Leaf = ({ attributes, children, leaf }: RenderLeafProps) => {
       $underline={leaf.underline}
       $annotation={hasAnnotation}
       data-annotation={hasAnnotation ? 'true' : undefined}
+      data-annotation-id={annotationData?.id}
+      data-annotation-content={annotationData?.content}
     >
       {children}
     </StyledLeaf>
