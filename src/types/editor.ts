@@ -15,6 +15,10 @@ type CustomText = {
   bold?: boolean
   italic?: boolean
   underline?: boolean
+  annotation?: {
+    id: string
+    content: string
+  }
 }
 
 type ParagraphElement = { type: 'paragraph'; children: CustomText[] }

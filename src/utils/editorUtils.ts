@@ -62,3 +62,24 @@ export const toggleBlock = (editor: CustomEditor, format: string): void => {
 }
 
 const LIST_TYPES = ['bulleted-list', 'numbered-list']
+
+export const addAnnotation = (editor: CustomEditor, content: string): void => {
+  Editor.addMark(editor, 'annotation', {
+    id: `annotation-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+    content
+  })
+}
+
+export const removeAnnotation = (editor: CustomEditor): void => {
+  Editor.removeMark(editor, 'annotation')
+}
+
+export const isInAnnotation = (editor: CustomEditor): boolean => {
+  const marks = Editor.marks(editor)
+  return marks ? !!marks.annotation : false
+}
+
+export const getAnnotation = (editor: CustomEditor): { id: string; content: string } | null => {
+  const marks = Editor.marks(editor)
+  return marks?.annotation || null
+}

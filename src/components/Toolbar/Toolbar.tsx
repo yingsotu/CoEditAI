@@ -3,6 +3,7 @@ import { CustomEditor } from '../../types/editor'
 import FormatButton from './FormatButton'
 import BlockButton from './BlockButton'
 import HistoryButton from './HistoryButton'
+import AnnotationButton from './AnnotationButton'
 
 const ToolbarWrapper = styled.div`
   display: flex;
@@ -24,25 +25,30 @@ const Divider = styled.div`
 type ToolbarProps = {
   editor: CustomEditor
   onEditorChange?: () => void
+  onAddAnnotation?: (position: { x: number; y: number }) => void
 }
 
-const Toolbar = ({ editor, onEditorChange }: ToolbarProps) => {
+const Toolbar = ({ editor, onEditorChange, onAddAnnotation }: ToolbarProps) => {
   return (
     <ToolbarWrapper>
       <FormatButton editor={editor} format="bold" onEditorChange={onEditorChange}>B</FormatButton>
       <FormatButton editor={editor} format="italic" onEditorChange={onEditorChange}>I</FormatButton>
       <FormatButton editor={editor} format="underline" onEditorChange={onEditorChange}>U</FormatButton>
-      
+
       <Divider />
-      
+
       <BlockButton editor={editor} format="heading-one" onEditorChange={onEditorChange}>H1</BlockButton>
       <BlockButton editor={editor} format="heading-two" onEditorChange={onEditorChange}>H2</BlockButton>
       <BlockButton editor={editor} format="heading-three" onEditorChange={onEditorChange}>H3</BlockButton>
-      
+
       <Divider />
-      
+
       <BlockButton editor={editor} format="bulleted-list" onEditorChange={onEditorChange}>•</BlockButton>
       <BlockButton editor={editor} format="numbered-list" onEditorChange={onEditorChange}>1.</BlockButton>
+
+      <Divider />
+
+      <AnnotationButton editor={editor} onAddAnnotation={onAddAnnotation || (() => {})} onEditorChange={onEditorChange} />
       
       <Divider />
       
