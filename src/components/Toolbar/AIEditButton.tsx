@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import styled from 'styled-components'
-import { CustomEditor } from '../../types/editor'
+import { useSlate } from 'slate-react'
+import { CustomEditor, Suggestion } from '../../types'
+import { useUIContext } from '../../contexts'
 import { DeepSeekService } from '../../services/deepseekService'
 import { extractAnnotationsWithContent } from '../../utils/annotationExtractor'
-import { Suggestion } from '../../types/annotation'
-import { Path } from 'slate'
 
 const StyledButton = styled.button<{ $loading?: boolean; $disabled?: boolean }>`
   padding: 6px 12px;
@@ -58,45 +58,22 @@ const StyledButton = styled.button<{ $loading?: boolean; $disabled?: boolean }>`
   `}
 `
 
-const Badge = styled.span<{ $count: number }>`
-  background: ${props => props.$count > 0 ? '#2563EB' : '#9CA3AF'};
-  color: white;
-  font-size: 11px;
-  font-weight: 600;
-  padding: 2px 6px;
-  border-radius: 10px;
-  min-width: 18px;
-  text-align: center;
-  margin-left: 2px;
-`
-
-type AIEditButtonProps = {
-  editor: CustomEditor
-  onEditorChange?: () => void
-  onSuggestionsGenerated?: (suggestions: Suggestion[]) => void
-  onOpenAPIConfig?: () => void
-}
-
-const AIEditButton = ({
-  editor,
-  onEditorChange,
-  onSuggestionsGenerated,
-  onOpenAPIConfig
-}: AIEditButtonProps) => {
+const AIEditButton = () => {
+  const editor = useSlate() as CustomEditor
+  const { addSuggestions, openAPIConfig, setIsModified } = useUIContext()
   const [loading, setLoading] = useState(false)
-  const [annotationCount, setAnnotationCount] = useState(0)
 
   const handleGenerateSuggestions = async () => {
-    const apiKey = localStorage.getItem('deepseek_api_config')
+    const apiKeyConfig = localStorage.getItem('deepseek_api_config')
     
-    if (!apiKey) {
-      onOpenAPIConfig?.()
+    if (!apiKeyConfig) {
+      openAPIConfig()
       return
     }
 
-    const { apiKey: validKey } = JSON.parse(apiKey)
-    if (!validKey) {
-      onOpenAPIConfig?.()
+    const { apiKey } = JSON.parse(apiKeyConfig)
+    if (!apiKey) {
+      openAPIConfig()
       return
     }
 
@@ -111,7 +88,7 @@ const AIEditButton = ({
         return
       }
 
-      const service = new DeepSeekService(validKey)
+      const service = new DeepSeekService(apiKey)
       const suggestions: Suggestion[] = []
 
       for (const annotation of annotations) {
@@ -136,8 +113,8 @@ const AIEditButton = ({
       }
 
       if (suggestions.length > 0) {
-        onSuggestionsGenerated?.(suggestions)
-        onEditorChange?.()
+        addSuggestions(suggestions)
+        setIsModified(true)
       } else {
         alert('未能生成任何修改建议，请检查网络连接和API密钥')
       }
@@ -149,16 +126,12 @@ const AIEditButton = ({
     }
   }
 
-  const handleClick = () => {
-    handleGenerateSuggestions()
-  }
-
   return (
     <StyledButton
       $loading={loading}
       onClick={(e) => {
         e.preventDefault()
-        handleClick()
+        handleGenerateSuggestions()
       }}
       disabled={loading}
     >

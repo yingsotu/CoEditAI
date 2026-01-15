@@ -1,7 +1,7 @@
-import { useMemo } from 'react'
 import styled from 'styled-components'
-import { CustomEditor } from '../../types/editor'
-import { isBlockActive, toggleBlock } from '../../utils/editorUtils'
+import { useSlate } from 'slate-react'
+import { Editor, Transforms, Element as SlateElement } from 'slate'
+import { CustomEditor, CustomElement } from '../../types'
 
 const StyledButton = styled.button<{ $active?: boolean }>`
   padding: 6px 12px;
@@ -29,19 +29,55 @@ const StyledButton = styled.button<{ $active?: boolean }>`
   }
 `
 
+type BlockFormat = 'paragraph' | 'heading-one' | 'heading-two' | 'heading-three' | 'bulleted-list' | 'numbered-list'
+
+const LIST_TYPES = ['bulleted-list', 'numbered-list']
+
 type BlockButtonProps = {
-  editor: CustomEditor
-  format: string
+  format: BlockFormat
   children: React.ReactNode
-  onEditorChange?: () => void
 }
 
-const BlockButton = ({ editor, format, children, onEditorChange }: BlockButtonProps) => {
-  const isActive = useMemo(() => isBlockActive(editor, format), [editor, format])
+const BlockButton = ({ format, children }: BlockButtonProps) => {
+  const editor = useSlate() as CustomEditor
+  
+  const { selection } = editor
+  let isActive = false
+  
+  if (selection) {
+    const [match] = Array.from(
+      Editor.nodes(editor, {
+        at: Editor.unhangRange(editor, selection),
+        match: n =>
+          !Editor.isEditor(n) &&
+          SlateElement.isElement(n) &&
+          (n as CustomElement).type === format
+      })
+    )
+    isActive = !!match
+  }
 
   const handleClick = () => {
-    toggleBlock(editor, format)
-    onEditorChange?.()
+    const isList = LIST_TYPES.includes(format)
+
+    Transforms.unwrapNodes(editor, {
+      match: n =>
+        !Editor.isEditor(n) &&
+        SlateElement.isElement(n) &&
+        LIST_TYPES.includes((n as CustomElement).type),
+      split: true
+    })
+
+    const newProperties: Partial<CustomElement> = {
+      type: isActive ? 'paragraph' : isList ? 'list-item' : format
+    }
+
+    Transforms.setNodes<CustomElement>(editor, newProperties)
+
+    if (!isActive && isList) {
+      const block: CustomElement = { type: format, children: [] } as CustomElement
+      Transforms.wrapNodes(editor, block)
+    }
   }
 
   return (

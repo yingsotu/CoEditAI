@@ -1,11 +1,9 @@
 import styled from 'styled-components'
-import { CustomEditor } from '../../types/editor'
 import FormatButton from './FormatButton'
 import BlockButton from './BlockButton'
 import HistoryButton from './HistoryButton'
 import AnnotationButton from './AnnotationButton'
 import AIEditButton from './AIEditButton'
-import { Suggestion } from '../../types/annotation'
 
 const ToolbarWrapper = styled.div`
   display: flex;
@@ -25,54 +23,39 @@ const Divider = styled.div`
 `
 
 type ToolbarProps = {
-  editor: CustomEditor
-  onEditorChange?: () => void
   onAddAnnotation?: (position: { x: number; y: number }) => void
-  onSuggestionsGenerated?: (suggestions: Suggestion[]) => void
-  onOpenAPIConfig?: () => void
 }
 
-const Toolbar = ({ 
-  editor, 
-  onEditorChange, 
-  onAddAnnotation, 
-  onSuggestionsGenerated,
-  onOpenAPIConfig
-}: ToolbarProps) => {
+const Toolbar = ({ onAddAnnotation }: ToolbarProps) => {
   return (
     <ToolbarWrapper>
-      <FormatButton editor={editor} format="bold" onEditorChange={onEditorChange}>B</FormatButton>
-      <FormatButton editor={editor} format="italic" onEditorChange={onEditorChange}>I</FormatButton>
-      <FormatButton editor={editor} format="underline" onEditorChange={onEditorChange}>U</FormatButton>
+      <FormatButton format="bold">B</FormatButton>
+      <FormatButton format="italic">I</FormatButton>
+      <FormatButton format="underline">U</FormatButton>
 
       <Divider />
 
-      <BlockButton editor={editor} format="heading-one" onEditorChange={onEditorChange}>H1</BlockButton>
-      <BlockButton editor={editor} format="heading-two" onEditorChange={onEditorChange}>H2</BlockButton>
-      <BlockButton editor={editor} format="heading-three" onEditorChange={onEditorChange}>H3</BlockButton>
+      <BlockButton format="heading-one">H1</BlockButton>
+      <BlockButton format="heading-two">H2</BlockButton>
+      <BlockButton format="heading-three">H3</BlockButton>
 
       <Divider />
 
-      <BlockButton editor={editor} format="bulleted-list" onEditorChange={onEditorChange}>•</BlockButton>
-      <BlockButton editor={editor} format="numbered-list" onEditorChange={onEditorChange}>1.</BlockButton>
+      <BlockButton format="bulleted-list">•</BlockButton>
+      <BlockButton format="numbered-list">1.</BlockButton>
 
       <Divider />
 
-      <AnnotationButton editor={editor} onAddAnnotation={onAddAnnotation || (() => {})} onEditorChange={onEditorChange} />
+      <AnnotationButton onAddAnnotation={onAddAnnotation} />
       
       <Divider />
 
-      <AIEditButton 
-        editor={editor} 
-        onEditorChange={onEditorChange} 
-        onSuggestionsGenerated={onSuggestionsGenerated}
-        onOpenAPIConfig={onOpenAPIConfig}
-      />
+      <AIEditButton />
       
       <Divider />
       
-      <HistoryButton editor={editor} action="undo" onEditorChange={onEditorChange}>↩</HistoryButton>
-      <HistoryButton editor={editor} action="redo" onEditorChange={onEditorChange}>↪</HistoryButton>
+      <HistoryButton action="undo">↩</HistoryButton>
+      <HistoryButton action="redo">↪</HistoryButton>
     </ToolbarWrapper>
   )
 }

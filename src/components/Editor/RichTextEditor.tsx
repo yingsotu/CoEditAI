@@ -1,14 +1,13 @@
 import { useState, useCallback, useMemo, useEffect } from 'react'
-import { createEditor, Descendant, BaseText } from 'slate'
-import { withReact, ReactEditor } from 'slate-react'
+import { createEditor, Descendant, Node } from 'slate'
+import { withReact, Slate } from 'slate-react'
 import { withHistory } from 'slate-history'
 import styled from 'styled-components'
-import EditorComponent from './Editor'
-import Toolbar from '../Toolbar/Toolbar'
+import EditorContent from './EditorContent'
 import AISuggestionsPanel from '../Panel/AISuggestionsPanel'
 import APIConfigModal from '../Modal/APIConfigModal'
-import { CustomEditor } from '../../types/editor'
-import { Suggestion } from '../../types/annotation'
+import { UIProvider, useUIContext } from '../../contexts'
+import { CustomEditor } from '../../types'
 
 const EditorContainer = styled.div`
   width: 100%;
@@ -43,7 +42,7 @@ const Title = styled.h1`
   color: #374151;
 `
 
-const EditorWrapper = styled.div`
+const EditorOuterWrapper = styled.div`
   display: flex;
   flex-direction: column;
   width: 100%;
@@ -68,77 +67,65 @@ const initialContent: Descendant[] = [
   }
 ]
 
-const RichTextEditor = () => {
+const RichTextEditorInner = () => {
   const editor = useMemo(
-    () => withHistory(withReact(createEditor())),
+    () => withHistory(withReact(createEditor())) as CustomEditor,
     []
   )
 
-  const [isModified, setIsModified] = useState(false)
-  const [charCount, setCharCount] = useState(0)
   const [value, setValue] = useState<Descendant[]>(initialContent)
-  const [apiConfigVisible, setApiConfigVisible] = useState(false)
-  const [suggestionsPanelVisible, setSuggestionsPanelVisible] = useState(false)
-  const [suggestions, setSuggestions] = useState<Suggestion[]>([])
+  const { 
+    isModified, 
+    setIsModified, 
+    charCount, 
+    setCharCount,
+    apiConfigVisible,
+    closeAPIConfig,
+    suggestionsPanelVisible
+  } = useUIContext()
 
   const handleChange = useCallback((newValue: Descendant[]) => {
     setValue(newValue)
     setIsModified(true)
-  }, [])
-
-  useEffect(() => {
-    const count = value.reduce((acc, node) => {
-      if ('text' in node) {
-        return acc + (node as BaseText).text.length
-      }
-      return acc
+    
+    // 计算字符数
+    const count = newValue.reduce((acc, node) => {
+      return acc + Node.string(node).length
     }, 0)
     setCharCount(count)
-  }, [value])
-
-  const handleSuggestionsGenerated = useCallback((newSuggestions: Suggestion[]) => {
-    setSuggestionsPanelVisible(true)
-    setSuggestions(prev => [...prev, ...newSuggestions])
-  }, [])
-
-  const handleEditorChange = useCallback(() => {
-    setIsModified(true)
-  }, [])
+  }, [setIsModified, setCharCount])
 
   return (
-    <EditorWrapper>
+    <EditorOuterWrapper>
       <EditorContainer>
         <MainContent>
           <Header>
             <Title>📝 富文本编辑器</Title>
           </Header>
-          <EditorComponent 
-            editor={editor} 
-            initialValue={value} 
-            onChange={handleChange}
-            onSuggestionsGenerated={handleSuggestionsGenerated}
-            onOpenAPIConfig={() => setApiConfigVisible(true)}
-            onEditorChange={handleEditorChange}
-          />
+          <Slate editor={editor} initialValue={value} onChange={handleChange}>
+            <EditorContent />
+          </Slate>
           <StatusBar>
             <span>字符数: {charCount}</span>
             <span>{isModified ? '● 已修改' : '✓ 已保存'}</span>
           </StatusBar>
         </MainContent>
-        <AISuggestionsPanel
-          editor={editor}
-          visible={suggestionsPanelVisible}
-          suggestions={suggestions}
-          setSuggestions={setSuggestions}
-          onEditorChange={handleEditorChange}
-        />
+        {suggestionsPanelVisible && <AISuggestionsPanel />}
       </EditorContainer>
       <APIConfigModal
         visible={apiConfigVisible}
-        onClose={() => setApiConfigVisible(false)}
+        onClose={closeAPIConfig}
         onSave={() => {}}
       />
-    </EditorWrapper>
+    </EditorOuterWrapper>
+  )
+}
+
+const RichTextEditor = () => {
+  return (
+    <UIProvider>
+      <RichTextEditorInner />
+    </UIProvider>
   )
 }
 

@@ -1,7 +1,13 @@
 import { RenderLeafProps } from 'slate-react'
 import styled from 'styled-components'
+import { CustomText } from '../../types'
 
-const StyledLeaf = styled.span<{ $bold?: boolean; $italic?: boolean; $underline?: boolean; $annotation?: boolean }>`
+const StyledLeaf = styled.span<{ 
+  $bold?: boolean
+  $italic?: boolean
+  $underline?: boolean
+  $annotation?: boolean 
+}>`
   font-weight: ${props => props.$bold ? 'bold' : 'normal'};
   font-style: ${props => props.$italic ? 'italic' : 'normal'};
   text-decoration: ${props => props.$underline ? 'underline' : 'none'};
@@ -19,9 +25,13 @@ const StyledLeaf = styled.span<{ $bold?: boolean; $italic?: boolean; $underline?
   `}
 `
 
-const Leaf = ({ attributes, children, leaf }: RenderLeafProps) => {
-  const hasAnnotation = !!(leaf as any).annotation
-  const annotationData = (leaf as any).annotation
+interface LeafProps extends RenderLeafProps {
+  leaf: CustomText
+}
+
+const Leaf = ({ attributes, children, leaf }: LeafProps) => {
+  const hasAnnotation = !!leaf.annotation
+  const annotationData = leaf.annotation
 
   return (
     <StyledLeaf

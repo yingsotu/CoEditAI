@@ -1,5 +1,5 @@
 import styled from 'styled-components'
-import { Suggestion } from '../../types/annotation'
+import { Suggestion } from '../../types'
 
 const CardWrapper = styled.div<{ $status: 'pending' | 'accepted' | 'rejected' }>`
   background: ${props => {

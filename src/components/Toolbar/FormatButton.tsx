@@ -1,7 +1,7 @@
-import { useMemo } from 'react'
 import styled from 'styled-components'
-import { CustomEditor } from '../../types/editor'
-import { isMarkActive, toggleMark } from '../../utils/editorUtils'
+import { useSlate } from 'slate-react'
+import { Editor } from 'slate'
+import { CustomEditor } from '../../types'
 
 const StyledButton = styled.button<{ $active?: boolean }>`
   padding: 6px 12px;
@@ -29,19 +29,25 @@ const StyledButton = styled.button<{ $active?: boolean }>`
   }
 `
 
+type MarkFormat = 'bold' | 'italic' | 'underline'
+
 type FormatButtonProps = {
-  editor: CustomEditor
-  format: string
+  format: MarkFormat
   children: React.ReactNode
-  onEditorChange?: () => void
 }
 
-const FormatButton = ({ editor, format, children, onEditorChange }: FormatButtonProps) => {
-  const isActive = useMemo(() => isMarkActive(editor, format), [editor, format])
+const FormatButton = ({ format, children }: FormatButtonProps) => {
+  const editor = useSlate() as CustomEditor
+  
+  const marks = Editor.marks(editor)
+  const isActive = marks ? marks[format] === true : false
 
   const handleClick = () => {
-    toggleMark(editor, format)
-    onEditorChange?.()
+    if (isActive) {
+      Editor.removeMark(editor, format)
+    } else {
+      Editor.addMark(editor, format, true)
+    }
   }
 
   return (

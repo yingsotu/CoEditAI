@@ -1,6 +1,7 @@
 import styled from 'styled-components'
 import { Range } from 'slate'
-import { CustomEditor } from '../../types/editor'
+import { useSlate } from 'slate-react'
+import { CustomEditor } from '../../types'
 
 const StyledButton = styled.button<{ $disabled?: boolean }>`
   padding: 6px 12px;
@@ -34,31 +35,29 @@ const StyledButton = styled.button<{ $disabled?: boolean }>`
 `
 
 type AnnotationButtonProps = {
-  editor: CustomEditor
-  onAddAnnotation: (range: { x: number; y: number }) => void
-  onEditorChange?: () => void
+  onAddAnnotation?: (position: { x: number; y: number }) => void
 }
 
-const AnnotationButton = ({ editor, onAddAnnotation, onEditorChange }: AnnotationButtonProps) => {
+const AnnotationButton = ({ onAddAnnotation }: AnnotationButtonProps) => {
+  const editor = useSlate() as CustomEditor
+  
   const hasSelection = editor.selection && !Range.isCollapsed(editor.selection)
   const isDisabled = !hasSelection
 
   const handleClick = () => {
-    if (!isDisabled) {
-      const domSelection = window.getSelection()
-      if (!domSelection || domSelection.rangeCount === 0) return
+    if (isDisabled || !onAddAnnotation) return
 
-      const range = domSelection.getRangeAt(0)
-      const rect = range.getBoundingClientRect()
-      const position = {
-        x: rect.left + rect.width / 2,
-        y: rect.bottom + 10
-      }
+    const domSelection = window.getSelection()
+    if (!domSelection || domSelection.rangeCount === 0) return
 
-      onAddAnnotation(position)
-
-      onEditorChange?.()
+    const range = domSelection.getRangeAt(0)
+    const rect = range.getBoundingClientRect()
+    const position = {
+      x: rect.left + rect.width / 2,
+      y: rect.bottom + 10
     }
+
+    onAddAnnotation(position)
   }
 
   return (

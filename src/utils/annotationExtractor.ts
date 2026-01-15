@@ -1,6 +1,5 @@
-import { Editor, Node, Transforms, Path } from 'slate'
-import { CustomEditor, CustomText } from '../types/editor'
-import { AnnotationFragment } from '../types/annotation'
+import { Editor, Transforms, Path } from 'slate'
+import { CustomEditor, CustomText, AnnotationFragment } from '../types'
 
 export const extractAnnotations = (editor: CustomEditor): AnnotationFragment[] => {
   const fragments: AnnotationFragment[] = []
@@ -104,7 +103,6 @@ export const applySuggestion = (
   annotationId?: string
 ): void => {
   try {
-    // 如果提供了 annotationId，找到所有具有该 annotationId 的文本节点
     if (annotationId) {
       const textNodes = Array.from(
         Editor.nodes(editor, {
@@ -113,7 +111,6 @@ export const applySuggestion = (
         })
       )
 
-      // 找到所有具有相同 annotationId 的文本节点路径
       const targetPaths: Path[] = []
       for (const [node, nodePath] of textNodes) {
         const textNode = node as CustomText
@@ -123,7 +120,6 @@ export const applySuggestion = (
       }
 
       if (targetPaths.length > 0) {
-        // 按路径排序
         targetPaths.sort((a, b) => {
           for (let i = 0; i < Math.min(a.length, b.length); i++) {
             if (a[i] !== b[i]) return a[i] - b[i]
@@ -131,21 +127,14 @@ export const applySuggestion = (
           return a.length - b.length
         })
 
-        // 选中从第一个节点到最后一个节点的范围
         const firstPath = targetPaths[0]
         const lastPath = targetPaths[targetPaths.length - 1]
-
-        // 使用 Editor.range 来选中整个批注范围
         const range = Editor.range(editor, firstPath, lastPath)
 
-        // 选中该范围
         Transforms.select(editor, range)
-
-        // insertText 会自动替换选区内容
         Transforms.insertText(editor, suggestedText)
       }
     } else {
-      // 如果没有 annotationId，只替换单个路径的文本节点
       const [node] = Editor.node(editor, path)
       const textNode = node as CustomText
       

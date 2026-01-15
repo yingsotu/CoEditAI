@@ -1,6 +1,6 @@
 import { RenderElementProps } from 'slate-react'
 import styled from 'styled-components'
-import { CustomElement } from '../../types/editor'
+import { CustomElement } from '../../types'
 
 const StyledHeading1 = styled.h1`
   font-size: 2em;
@@ -45,10 +45,12 @@ const StyledListItem = styled.li`
   line-height: 1.7;
 `
 
-const Element = ({ attributes, children, element }: RenderElementProps) => {
-  const type = (element as CustomElement).type
+interface ElementProps extends RenderElementProps {
+  element: CustomElement
+}
 
-  switch (type) {
+const Element = ({ attributes, children, element }: ElementProps) => {
+  switch (element.type) {
     case 'heading-one':
       return <StyledHeading1 {...attributes}>{children}</StyledHeading1>
     case 'heading-two':
@@ -60,8 +62,8 @@ const Element = ({ attributes, children, element }: RenderElementProps) => {
     case 'numbered-list':
       return <StyledNumberedList {...attributes}>{children}</StyledNumberedList>
     case 'list-item':
+      return <StyledListItem {...attributes}>{children}</StyledListItem>
     case 'paragraph':
-      return <StyledParagraph {...attributes}>{children}</StyledParagraph>
     default:
       return <StyledParagraph {...attributes}>{children}</StyledParagraph>
   }

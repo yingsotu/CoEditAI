@@ -1,6 +1,6 @@
-import { useMemo } from 'react'
 import styled from 'styled-components'
-import { CustomEditor } from '../../types/editor'
+import { useSlate } from 'slate-react'
+import { CustomEditor } from '../../types'
 
 const StyledButton = styled.button<{ $disabled?: boolean }>`
   padding: 6px 12px;
@@ -28,18 +28,16 @@ const StyledButton = styled.button<{ $disabled?: boolean }>`
 `
 
 type HistoryButtonProps = {
-  editor: CustomEditor
   action: 'undo' | 'redo'
   children: React.ReactNode
-  onEditorChange?: () => void
 }
 
-const HistoryButton = ({ editor, action, children, onEditorChange }: HistoryButtonProps) => {
-  const isDisabled = useMemo(() => {
-    return action === 'undo'
-      ? editor.history.undos.length === 0
-      : editor.history.redos.length === 0
-  }, [editor, action, editor.history.undos.length, editor.history.redos.length])
+const HistoryButton = ({ action, children }: HistoryButtonProps) => {
+  const editor = useSlate() as CustomEditor
+  
+  const isDisabled = action === 'undo'
+    ? editor.history.undos.length === 0
+    : editor.history.redos.length === 0
 
   const handleClick = () => {
     if (isDisabled) return
@@ -49,7 +47,6 @@ const HistoryButton = ({ editor, action, children, onEditorChange }: HistoryButt
     } else {
       editor.redo()
     }
-    onEditorChange?.()
   }
 
   return (

@@ -1,5 +1,5 @@
-import { Editor, Transforms, Range, Element as SlateElement, Text } from 'slate'
-import { CustomEditor, CustomElement } from '../types/editor'
+import { Editor, Transforms, Element as SlateElement } from 'slate'
+import { CustomEditor, CustomElement, CustomText, BlockFormat } from '../types'
 
 export const isMarkActive = (editor: CustomEditor, format: string): boolean => {
   const marks = Editor.marks(editor)
@@ -37,7 +37,9 @@ export const toggleMark = (editor: CustomEditor, format: string): void => {
   }
 }
 
-export const toggleBlock = (editor: CustomEditor, format: string): void => {
+const LIST_TYPES: BlockFormat[] = ['bulleted-list', 'numbered-list']
+
+export const toggleBlock = (editor: CustomEditor, format: BlockFormat): void => {
   const isActive = isBlockActive(editor, format)
   const isList = LIST_TYPES.includes(format)
 
@@ -45,23 +47,21 @@ export const toggleBlock = (editor: CustomEditor, format: string): void => {
     match: n =>
       !Editor.isEditor(n) &&
       SlateElement.isElement(n) &&
-      LIST_TYPES.includes((n as CustomElement).type),
+      LIST_TYPES.includes((n as CustomElement).type as BlockFormat),
     split: true
   })
 
   const newProperties: Partial<CustomElement> = {
-    type: isActive ? 'paragraph' : isList ? 'list-item' : (format as any)
+    type: isActive ? 'paragraph' : isList ? 'list-item' : format
   }
 
   Transforms.setNodes<CustomElement>(editor, newProperties)
 
   if (!isActive && isList) {
-    const block: CustomElement = { type: format as any, children: [] }
+    const block: CustomElement = { type: format, children: [] } as CustomElement
     Transforms.wrapNodes(editor, block)
   }
 }
-
-const LIST_TYPES = ['bulleted-list', 'numbered-list']
 
 export const addAnnotation = (editor: CustomEditor, content: string): void => {
   Editor.addMark(editor, 'annotation', {
@@ -72,7 +72,6 @@ export const addAnnotation = (editor: CustomEditor, content: string): void => {
 
 export const removeAnnotation = (editor: CustomEditor, annotationId?: string): void => {
   if (annotationId) {
-    // 如果提供了 annotationId，移除所有具有该ID的批注
     const textNodes = Array.from(
       Editor.nodes(editor, {
         at: [],
@@ -81,7 +80,7 @@ export const removeAnnotation = (editor: CustomEditor, annotationId?: string): v
     )
 
     for (const [node, path] of textNodes) {
-      const textNode = node as any
+      const textNode = node as CustomText
       if (textNode.annotation && textNode.annotation.id === annotationId) {
         Transforms.setNodes(
           editor,
@@ -91,7 +90,6 @@ export const removeAnnotation = (editor: CustomEditor, annotationId?: string): v
       }
     }
   } else {
-    // 否则只移除当前选区的批注标记
     Editor.removeMark(editor, 'annotation')
   }
 }
@@ -105,7 +103,7 @@ export const updateAnnotation = (editor: CustomEditor, annotationId: string, new
   )
 
   for (const [node, path] of textNodes) {
-    const textNode = node as any
+    const textNode = node as CustomText
     if (textNode.annotation && textNode.annotation.id === annotationId) {
       Transforms.setNodes(
         editor,

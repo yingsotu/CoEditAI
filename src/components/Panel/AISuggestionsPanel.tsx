@@ -1,26 +1,19 @@
 import { useState } from 'react'
 import styled from 'styled-components'
-import { CustomEditor } from '../../types/editor'
-import { Suggestion } from '../../types/annotation'
+import { useSlate } from 'slate-react'
+import { CustomEditor } from '../../types'
+import { useUIContext } from '../../contexts'
 import { applySuggestion } from '../../utils/annotationExtractor'
 import { removeAnnotation } from '../../utils/editorUtils'
 import { DeepSeekService } from '../../services/deepseekService'
 import SuggestionCard from './SuggestionCard'
 
-type AISuggestionsPanelProps = {
-  editor: CustomEditor
-  visible: boolean
-  suggestions: Suggestion[]
-  setSuggestions: React.Dispatch<React.SetStateAction<Suggestion[]>>
-  onEditorChange?: () => void
-}
-
-const PanelWrapper = styled.div<{ $collapsed: boolean; $visible: boolean }>`
+const PanelWrapper = styled.div<{ $collapsed: boolean }>`
   width: ${props => props.$collapsed ? '40px' : '320px'};
   height: 100%;
   background: white;
   border-left: 1px solid #E5E7EB;
-  display: ${props => props.$visible ? 'flex' : 'none'};
+  display: flex;
   flex-direction: column;
   transition: width 0.3s ease;
 `
@@ -139,7 +132,9 @@ const ClearButton = styled.button`
   }
 `
 
-const AISuggestionsPanel = ({ editor, visible, suggestions, setSuggestions, onEditorChange }: AISuggestionsPanelProps) => {
+const AISuggestionsPanel = () => {
+  const editor = useSlate() as CustomEditor
+  const { suggestions, updateSuggestion, clearSuggestions, setIsModified } = useUIContext()
   const [collapsed, setCollapsed] = useState(false)
 
   const handleAccept = (id: string) => {
@@ -147,12 +142,9 @@ const AISuggestionsPanel = ({ editor, visible, suggestions, setSuggestions, onEd
     if (suggestion) {
       try {
         applySuggestion(editor, suggestion.path, suggestion.suggestedText, suggestion.annotationId)
-        // 移除批注
         removeAnnotation(editor, suggestion.annotationId)
-        setSuggestions(prev =>
-          prev.map(s => s.id === id ? { ...s, status: 'accepted' } : s)
-        )
-        onEditorChange?.()
+        updateSuggestion(id, { status: 'accepted' })
+        setIsModified(true)
       } catch (error) {
         console.error('采纳建议失败:', error)
         alert('采纳建议失败，请重试')
@@ -161,19 +153,12 @@ const AISuggestionsPanel = ({ editor, visible, suggestions, setSuggestions, onEd
   }
 
   const handleReject = (id: string) => {
-    setSuggestions(prev =>
-      prev.map(s => s.id === id ? { ...s, status: 'rejected' } : s)
-    )
+    updateSuggestion(id, { status: 'rejected' })
   }
 
   const handleRegenerate = async (id: string) => {
     const suggestion = suggestions.find(s => s.id === id)
     if (!suggestion) return
-
-    // 标记为加载中
-    setSuggestions(prev =>
-      prev.map(s => s.id === id ? { ...s, status: 'pending' } : s)
-    )
 
     const apiKey = localStorage.getItem('deepseek_api_config')
     if (!apiKey) {
@@ -194,16 +179,8 @@ const AISuggestionsPanel = ({ editor, visible, suggestions, setSuggestions, onEd
         suggestion.annotation
       )
 
-      // 更新建议内容
-      setSuggestions(prev =>
-        prev.map(s =>
-          s.id === id
-            ? { ...s, suggestedText, status: 'pending' }
-            : s
-        )
-      )
-
-      onEditorChange?.()
+      updateSuggestion(id, { suggestedText, status: 'pending' })
+      setIsModified(true)
     } catch (error) {
       console.error('重新生成建议失败:', error)
       alert('重新生成建议失败，请重试')
@@ -211,19 +188,15 @@ const AISuggestionsPanel = ({ editor, visible, suggestions, setSuggestions, onEd
   }
 
   const handleClear = () => {
-    setSuggestions([])
+    clearSuggestions()
   }
 
   const pendingCount = suggestions.filter(s => s.status === 'pending').length
   const acceptedCount = suggestions.filter(s => s.status === 'accepted').length
   const rejectedCount = suggestions.filter(s => s.status === 'rejected').length
 
-  if (!visible) {
-    return null
-  }
-
   return (
-    <PanelWrapper $collapsed={collapsed} $visible={visible}>
+    <PanelWrapper $collapsed={collapsed}>
       <PanelHeader>
         <PanelTitle>
           🤖 AI建议
